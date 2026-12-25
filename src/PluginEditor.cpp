@@ -768,11 +768,37 @@ void QDelayAudioProcessorEditor::importPreset()
             auto* parameters = xml != nullptr && xml->hasTagName("PluginState") ? xml->getFirstChildElement() : nullptr;
             if (parameters == nullptr || !parameters->hasTagName("PARAMETERS") || parameters->getChildByAttribute("id", "mix") == nullptr) return;
 
-            auto target = getUserPresetFile(audioProcessor.presetmgr->dir, file.getFileNameWithoutExtension());
-            auto name = target.getFileNameWithoutExtension();
-            xml->setAttribute("preset", name);
-            if (xml->writeTo(target))
-                audioProcessor.presetmgr->load(name, 0);
+            // It never replaces another preset: it gets a free name, or if the same one is already there, that is loaded
+            auto& dir = audioProcessor.presetmgr->dir;
+            auto target = getUserPresetFile(dir, file.getFileNameWithoutExtension());
+            auto baseName = target.getFileNameWithoutExtension();
+            auto userPresets = File(dir).findChildFiles(File::findFiles, false, "*.xml");
+            for (int number = 2;; ++number)
+            {
+                auto name = target.getFileNameWithoutExtension();
+                xml->setAttribute("preset", name);
+
+                // The host's file system may not tell upper from lower case
+                auto existing = std::find_if(userPresets.begin(), userPresets.end(),
+                    [&](auto& preset) { return preset.getFileName().equalsIgnoreCase(target.getFileName()); });
+                if (existing == userPresets.end())
+                {
+                    if (!xml->writeTo(target)) return;
+                    break;
+                }
+
+                auto other = juce::XmlDocument::parse(*existing);
+                if (other != nullptr) other->setAttribute("preset", name);
+                if (other != nullptr && other->isEquivalentTo(xml.get(), true))
+                {
+                    target = *existing;
+                    break;
+                }
+
+                // A name is cut after 124 characters, the number has to stay
+                target = getUserPresetFile(dir, baseName.substring(0, 112) + " " + String(number));
+            }
+            audioProcessor.presetmgr->load(target.getFileNameWithoutExtension(), 0);
         });
 }
 #endif

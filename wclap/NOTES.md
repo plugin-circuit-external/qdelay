@@ -38,7 +38,8 @@ Not tested: the page in a native host, long sessions, keeping presets in a host'
   processor that is only edited and shown.
 - Only in the web editor: saving asks for a name, downloads the file and adds it to the User menu, which also has "Import...".
   The original opens a file dialog in its presets folder. Characters that aren't allowed in file names are left out of a
-  preset's name, and it is cut at 124 characters. A preset of the same name is replaced.
+  preset's name, and it is cut at 124 characters. Saving replaces a preset of the same name. Importing replaces none: if another
+  one has the name, it becomes "MyPreset 2".
 
 The engine is unchanged.
 
