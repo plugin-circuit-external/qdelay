@@ -50,6 +50,10 @@ public:
     void showRightTabMenu();
     void showPresetsMenu();
     void savePreset();
+    void chooseFileAndSave(const File& initial);
+   #ifdef __EMSCRIPTEN__
+    void importPreset();
+   #endif
     void refreshOutGainLabel();
 
     QDelayAudioProcessor& audioProcessor;

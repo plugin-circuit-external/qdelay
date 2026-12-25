@@ -1,0 +1,74 @@
+title = "QDelay"
+description = "Stereo dual delay with diffusion, saturation, tape, pitch shift, phaser and ducking"
+authors = ["tilr"]
+license = "GPL-3.0-only"
+homepage = "https://github.com/tiagolr/qdelay"
+
+[upstream]
+repository = "https://github.com/tiagolr/qdelay"
+commit = "3130de7bbbc676b1c69b4dcfc8baa63851b57035"
+changes = "Built for WebAssembly, with the editor as a separate web module."
+
+[[component]]
+name = "Ubuntu"
+kind = "font"
+license = "Ubuntu-font-1.0"
+url = "https://design.ubuntu.com/font"
+copyright = ["Copyright 2011 Canonical Ltd."]
+paths = ["resources/Ubuntu-Medium.ttf"]
+notice = ["kit:licenses/fonts/Ubuntu-font-1.0.txt"]
+
+# Named in comments of the source or in the README
+[[component]]
+name = "Saike's JSFX"
+license = "MIT"
+url = "https://github.com/JoepVanlier/JSFX"
+copyright = ["Copyright (c) 2022 Joep Vanlier"]
+note = "the pitch and frequency shifters are ported from it"
+paths = ["src/dsp/Pitcher.h", "src/dsp/Pitcher.cpp", "src/dsp/Shifter.h", "src/dsp/Shifter.cpp"]
+notice = ["wclap/licenses/saike.txt"]
+
+[[component]]
+name = "Signal Crusher"
+license = "MIT"
+url = "https://github.com/chkhld/jsfx"
+copyright = ["Copyright (c) 2019-2025 chokehold"]
+note = "the bit crusher is based on it"
+paths = ["src/dsp/Crusher.h", "src/dsp/Crusher.cpp"]
+notice = ["wclap/licenses/chokehold.txt"]
+
+[[component]]
+name = "JClones TapeHead"
+license = "MIT"
+url = "https://github.com/JClones/JSFXClones"
+copyright = ["Copyright (c) 2026 JClones"]
+note = "the tape saturation is based on it"
+paths = ["src/dsp/Distortion.h", "src/dsp/Distortion.cpp"]
+notice = ["wclap/licenses/jclones.txt"]
+
+[[component]]
+name = "zdf_filter"
+license = "WTFPL"
+url = "https://github.com/TaleTN/JSFX"
+copyright = ["Copyright (C) 2013-2021 Theo Niessink"]
+note = "the equalizer's filters are ported from it"
+paths = ["src/dsp/SVF.h", "src/dsp/SVF.cpp"]
+notice = ["wclap/licenses/zdf_filter.txt"]
+
+[[component]]
+name = "Vital"
+license = "GPL-3.0-or-later"
+url = "https://github.com/mtytel/vital"
+copyright = ["Copyright 2013-2019 Matt Tytel"]
+note = "the phaser's filter is based on it"
+paths = ["src/dsp/PhaserFilter.h", "src/dsp/PhaserFilter.cpp", "src/dsp/OnePole.h"]
+notice = ["wclap/licenses/vital.txt"]
+
+[[component]]
+name = "CHOW Tape Model"
+license = "GPL-3.0-only"
+url = "https://github.com/jatinchowdhury18/AnalogTapeModel"
+copyright = ["Jatin Chowdhury", "Copyright (c) 2020 Marshall Hampton (the Ornstein-Uhlenbeck process, from ZetaCarinaeModules)"]
+note = "wow and flutter are taken from it"
+paths = ["src/dsp/Flutter.h", "src/dsp/Flutter.cpp", "src/dsp/Wow.h", "src/dsp/Wow.cpp"]
+notice = ["LICENSE"]

@@ -1,7 +1,9 @@
  // Copyright 2025 tilr
 
 #include "PluginProcessor.h"
+#if ! QDELAY_HEADLESS
 #include "PluginEditor.h"
+#endif
 
 class MetaParameterBool : public juce::AudioParameterBool
 {
@@ -1009,7 +1011,11 @@ bool QDelayAudioProcessor::hasEditor() const
 
 juce::AudioProcessorEditor* QDelayAudioProcessor::createEditor()
 {
+   #if QDELAY_HEADLESS
+    return nullptr;
+   #else
     return new QDelayAudioProcessorEditor (*this);
+   #endif
 }
 
 //==============================================================================

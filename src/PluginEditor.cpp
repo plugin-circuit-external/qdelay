@@ -662,6 +662,13 @@ void QDelayAudioProcessorEditor::showPresetsMenu()
         userMenu.addItem(1000 + i, name, true, audioProcessor.presetName == name);
     }
 
+   #ifdef __EMSCRIPTEN__
+    // There is no folder on disk to put files in
+    if (userPresets.size() > 0)
+        userMenu.addSeparator();
+    userMenu.addItem(999, "Import...");
+   #endif
+
     menu.addSubMenu("User", userMenu);
 
     auto menuPos = localPointToGlobal(presetBtn.getBounds().getBottomLeft());
@@ -671,6 +678,13 @@ void QDelayAudioProcessorEditor::showPresetsMenu()
         [this, userPresets](int result)
         {
             if (result == 0) return;
+           #ifdef __EMSCRIPTEN__
+            if (result == 999)
+            {
+                importPreset();
+                return;
+            }
+           #endif
             if (result < 1000)
             {
                 audioProcessor.presetmgr->loadFactory(result - 1);
@@ -685,8 +699,33 @@ void QDelayAudioProcessorEditor::showPresetsMenu()
 
 void QDelayAudioProcessorEditor::savePreset()
 {
-    auto dir = File(audioProcessor.presetmgr->dir);
-    fileChooser.reset(new juce::FileChooser("Save Preset", dir, "*.xml"));
+   #ifdef __EMSCRIPTEN__
+    // A browser's download asks for no name
+    auto* window = new AlertWindow("Save Preset", {}, MessageBoxIconType::NoIcon, this);
+    window->setLookAndFeel(&getLookAndFeel());
+    auto isFactory = std::any_of(PresetMgr::factoryPresets.begin(), PresetMgr::factoryPresets.end(),
+        [this](auto& preset) { return preset.name == audioProcessor.presetName; });
+    window->addTextEditor("name", isFactory ? String("My Preset") : audioProcessor.presetName);
+    window->addButton("Save", 1, KeyPress(KeyPress::returnKey));
+    window->addButton("Cancel", 0, KeyPress(KeyPress::escapeKey));
+    window->setColour(AlertWindow::backgroundColourId, Colour(COLOR_BACKGROUND));
+    for (auto* button : { window->getButton("Save"), window->getButton("Cancel") })
+        button->setColour(TextButton::textColourOffId, Colour(COLOR_BEVEL));
+    window->enterModalState(true, ModalCallbackFunction::create([this, window](int result)
+        {
+            auto name = File::createLegalFileName(window->getTextEditorContents("name").trim());
+            if (result == 1 && name.isNotEmpty())
+                chooseFileAndSave(File(audioProcessor.presetmgr->dir).getChildFile(name + ".xml"));
+        }), true);
+    window->getTextEditor("name")->grabKeyboardFocus();
+   #else
+    chooseFileAndSave(File(audioProcessor.presetmgr->dir));
+   #endif
+}
+
+void QDelayAudioProcessorEditor::chooseFileAndSave(const File& initial)
+{
+    fileChooser.reset(new juce::FileChooser("Save Preset", initial, "*.xml"));
     fileChooser->launchAsync(juce::FileBrowserComponent::saveMode | FileBrowserComponent::warnAboutOverwriting,
         [this](const juce::FileChooser& fc)
         {
@@ -698,9 +737,31 @@ void QDelayAudioProcessorEditor::savePreset()
             String filestr = audioProcessor.presetmgr->exportPreset();
             if (filestr == "") return;
             file.replaceWithText(filestr);
+           #ifdef __EMSCRIPTEN__
+            // The chooser's file goes to the user as a download, this one into the User menu
+            File(audioProcessor.presetmgr->dir).getChildFile(file.getFileName()).replaceWithText(filestr);
+           #endif
             MessageManager::callAsync([this] { repaint(); });
         });
 }
+
+#ifdef __EMSCRIPTEN__
+void QDelayAudioProcessorEditor::importPreset()
+{
+    fileChooser.reset(new juce::FileChooser("Import Preset", {}, "*.xml"));
+    fileChooser->launchAsync(juce::FileBrowserComponent::openMode | FileBrowserComponent::canSelectFiles,
+        [this](const juce::FileChooser& fc)
+        {
+            auto file = fc.getResult();
+            auto xml = juce::XmlDocument::parse(file);
+            if (xml == nullptr || !xml->hasTagName("PluginState") || xml->getChildByName("PARAMETERS") == nullptr) return;
+
+            xml->setAttribute("preset", file.getFileNameWithoutExtension());
+            xml->writeTo(File(audioProcessor.presetmgr->dir).getChildFile(file.getFileName()));
+            audioProcessor.presetmgr->load(file.getFileNameWithoutExtension(), 0);
+        });
+}
+#endif
 
 void QDelayAudioProcessorEditor::refreshOutGainLabel()
 {
