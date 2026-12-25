@@ -1043,6 +1043,11 @@ void QDelayAudioProcessor::setStateInformation (const void* data, int sizeInByte
     auto state = ValueTree::fromXml (*xmlState);
     if (!state.isValid()) return;
 
+    // A damaged file can have "nan", which would stay in the sound. Without a value it is the default
+    for (auto parameter : state.getChild(0))
+        if (!std::isfinite ((float) parameter["value"]))
+            parameter.removeProperty ("value", nullptr);
+
     isLoadingState = true;
     params.replaceState(state.getChild(0));
     presetName = state.getProperty("preset").toString();
