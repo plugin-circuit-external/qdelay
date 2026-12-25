@@ -20,10 +20,9 @@ struct Page final : wclap_juce::PageExtension
     {
         auto& p = static_cast<QDelayAudioProcessor&> (processor);
 
-        if (type == kPreset)
+        if (type == kFile)
         {
-            if (juce::String name, contents; UserPresets::read (payload, size, name, contents))
-                getPresets (p).add (name, contents);
+            getFiles (p).receive (payload, size);
         }
         else if (type == kView)
         {
@@ -47,12 +46,16 @@ struct Page final : wclap_juce::PageExtension
 
         if (std::exchange (justOpened, false))
         {
-            for (const auto& [name, contents] : getPresets (p).list())
-            {
-                const auto preset = UserPresets::write (name, contents);
-                send (kPreset, preset.getData(), preset.getSize());
-            }
+            getFiles (p).forget();
+            sendingFiles = true;
+        }
 
+        if (sendingFiles)
+        {
+            if (! getFiles (p).sendChanges ([&] (const auto& frame) { send (kFile, frame.data(), frame.size()); }, 1 << 20))
+                return;
+
+            sendingFiles = false;
             const auto view = ViewState::of (p);
             send (kView, &view, sizeof (view));
             sentStatus = {};
@@ -80,18 +83,18 @@ struct Page final : wclap_juce::PageExtension
     }
 
 private:
-    UserPresets& getPresets (const QDelayAudioProcessor& p)
+    wclap_juce::FileSync& getFiles (const QDelayAudioProcessor& p)
     {
-        if (presets == nullptr)
-            presets = std::make_unique<UserPresets> (p);
-        return *presets;
+        if (files == nullptr)
+            files = std::make_unique<wclap_juce::FileSync> (getPresetFolder (p));
+        return *files;
     }
 
-    std::unique_ptr<UserPresets> presets;
+    std::unique_ptr<wclap_juce::FileSync> files;
     std::vector<float> spectrum;
     Status sentStatus {};
     size_t spectrumPosition = 0;
-    bool justOpened = false;
+    bool justOpened = false, sendingFiles = false;
 };
 } // namespace
 

@@ -703,7 +703,8 @@ static File getUserPresetFile(const String& folder, const String& name)
 {
     auto legal = File::createLegalFileName(name).trim();
     if (legal.isEmpty()) legal = "My Preset";
-    return File(folder).getChildFile(File::createLegalFileName(legal + ".xml"));
+    // getChildFile() takes a name that starts with "~" for an absolute path
+    return File(folder + "/" + File::createLegalFileName(legal + ".xml"));
 }
 #endif
 
@@ -749,7 +750,7 @@ void QDelayAudioProcessorEditor::chooseFileAndSave(const File& initial)
             file.replaceWithText(filestr);
            #ifdef __EMSCRIPTEN__
             // The chooser's file goes to the user as a download, this one into the User menu
-            File(audioProcessor.presetmgr->dir).getChildFile(file.getFileName()).replaceWithText(filestr);
+            getUserPresetFile(audioProcessor.presetmgr->dir, file.getFileNameWithoutExtension()).replaceWithText(filestr);
            #endif
             MessageManager::callAsync([this] { repaint(); });
         });

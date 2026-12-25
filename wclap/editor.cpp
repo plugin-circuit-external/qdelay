@@ -47,13 +47,13 @@ struct App
     // what the module has
     ViewState view {};
     juce::String presetName;
-    std::map<juce::String, juce::String> presets;
+    std::unique_ptr<wclap_juce::FileSync> files;
 
     Status status {};
     bool viewReceived = false, statusReceived = false;
     float scale = 1.0f;
     juce::Rectangle<int> windowSize;
-    double pixelRatio = 1.0, startTime = -1.0, lastScan = 0.0;
+    double pixelRatio = 1.0, startTime = -1.0;
 };
 
 App* app = nullptr;
@@ -106,19 +106,25 @@ void showLoaded()
     app->presetName = app->processor->presetName;
 }
 
+bool isHere (const void* frame, size_t size)
+{
+    juce::webclap::protocol::Reader reader (frame, size);
+    const auto length = reader.get<uint32_t>();
+    if (! reader.ok || ! reader.has (length))
+        return false;
+    const auto name = juce::String::fromUTF8 (reinterpret_cast<const char*> (reader.p), (int) length);
+    return juce::File (app->files->getRoot().getFullPathName() + "/" + name).existsAsFile();
+}
+
 void receiveFrame (juce::uint8 type, const juce::uint8* payload, size_t size)
 {
     auto& p = *app->processor;
 
-    if (type == kPreset)
+    if (type == kFile)
     {
         // One that was saved here meanwhile is newer
-        if (juce::String name, contents; UserPresets::read (payload, size, name, contents) && app->presets.count (name) == 0)
-        {
-            const auto file = juce::File (p.presetmgr->dir).getChildFile (name);
-            if (! file.existsAsFile() && file.replaceWithText (contents))
-                app->presets[name] = contents;
-        }
+        if (! isHere (payload, size))
+            app->files->receive (payload, size);
     }
     else if (type == kView && ! app->viewReceived)
     {
@@ -187,7 +193,7 @@ void followModule()
     p.delay->getTimeSamples();
 }
 
-void sendEdits (double timeMs)
+void sendEdits()
 {
     auto& p = *app->processor;
     p.dispatchPendingMessages();
@@ -204,18 +210,7 @@ void sendEdits (double timeMs)
     }
 
     // The editor writes saved and imported ones into the folder
-    if (timeMs - app->lastScan > 300.0)
-    {
-        app->lastScan = timeMs;
-        for (const auto& [name, contents] : UserPresets (p).list())
-        {
-            if (const auto known = app->presets.find (name); known != app->presets.end() && known->second == contents)
-                continue;
-            app->presets[name] = contents;
-            const auto preset = UserPresets::write (name, contents);
-            app->bridge->sendPluginFrame (kPreset, preset.getData(), preset.getSize());
-        }
-    }
+    app->files->sendChanges ([] (const auto& frame) { app->bridge->sendPluginFrame (kFile, frame.data(), frame.size()); }, 4 << 20);
 
     if (const auto view = ViewState::of (p); view != app->view)
     {
@@ -246,6 +241,7 @@ EMSCRIPTEN_KEEPALIVE int wclap_ui_init (double pixelRatio)
 
     app->juce = std::make_unique<juce::ScopedJuceInitialiser_GUI>();
     app->processor = std::make_unique<QDelayAudioProcessor>();
+    app->files = std::make_unique<wclap_juce::FileSync> (getPresetFolder (*app->processor));
     app->processor->prepareToPlay (48000.0, 512);
     app->processor->addChangeListener (&app->loads);
     app->view = ViewState::of (*app->processor);
@@ -277,7 +273,7 @@ EMSCRIPTEN_KEEPALIVE int wclap_ui_frame (double timeMs)
     if (app->editor != nullptr)
     {
         followSize();
-        sendEdits (timeMs);
+        sendEdits();
     }
 
     app->bridge->flush();
