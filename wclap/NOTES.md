@@ -18,8 +18,9 @@ The editor was compared with pictures the unchanged original drew natively, as `
 
 The sound was compared natively with the unchanged original: 390 renders and the states are identical to the bit. The built
 module was compared with it as well: with the initial preset identical, without a transport, stopped and playing at 120 and
-90 bpm. With the other presets it is identical or differs by rounding, at most -75 dB (Octaver). Tape was switched off there, as
-its random numbers can't be made the same.
+90 bpm. All 26 presets, tape included, are identical to the bit in 15 settings each when the native build uses what the module
+uses: musl's maths, JUCE's own FFT, denormals kept, and the same random numbers. With the Mac's own maths and FFT, and tape off,
+they differ by rounding, at most -75 dB (Octaver).
 
 ## What doesn't
 
@@ -36,7 +37,8 @@ Not tested: the page in a native host, long sessions, keeping presets in a host'
 - `createEditor()` returns nothing with `QDELAY_HEADLESS`: `module.wasm` plays and has no editor, `ui.wasm` holds a second
   processor that is only edited and shown.
 - Only in the web editor: saving asks for a name, downloads the file and adds it to the User menu, which also has "Import...".
-  The original opens a file dialog in its presets folder.
+  The original opens a file dialog in its presets folder. Characters that aren't allowed in file names are left out of a
+  preset's name, and it is cut at 124 characters. A preset of the same name is replaced.
 
 The engine is unchanged.
 
@@ -45,3 +47,4 @@ The engine is unchanged.
 - The Ubuntu font is under the Ubuntu Font Licence 1.0.
 - The author names what the engine is based on: Saike's JSFX, Signal Crusher and JClones TapeHead (MIT), Theo Niessink's
   zdf_filter (WTFPL), Vital and CHOW Tape Model (GPL-3.0). The notices are in `port.toml`.
+- The frequency shifter comes from `saikedrums_freq_shift.jsfx-inc` in [Saike's JSFX](https://github.com/JoepVanlier/JSFX) (MIT).

@@ -697,6 +697,16 @@ void QDelayAudioProcessorEditor::showPresetsMenu()
     );
 }
 
+#ifdef __EMSCRIPTEN__
+// One name for the file, the menu and the state, that every part of the plugin accepts
+static File getUserPresetFile(const String& folder, const String& name)
+{
+    auto legal = File::createLegalFileName(name).trim();
+    if (legal.isEmpty()) legal = "My Preset";
+    return File(folder).getChildFile(File::createLegalFileName(legal + ".xml"));
+}
+#endif
+
 void QDelayAudioProcessorEditor::savePreset()
 {
    #ifdef __EMSCRIPTEN__
@@ -713,9 +723,9 @@ void QDelayAudioProcessorEditor::savePreset()
         button->setColour(TextButton::textColourOffId, Colour(COLOR_BEVEL));
     window->enterModalState(true, ModalCallbackFunction::create([this, window](int result)
         {
-            auto name = File::createLegalFileName(window->getTextEditorContents("name").trim());
+            auto name = window->getTextEditorContents("name").trim();
             if (result == 1 && name.isNotEmpty())
-                chooseFileAndSave(File(audioProcessor.presetmgr->dir).getChildFile(name + ".xml"));
+                chooseFileAndSave(getUserPresetFile(audioProcessor.presetmgr->dir, name));
         }), true);
     window->getTextEditor("name")->grabKeyboardFocus();
    #else
@@ -754,11 +764,14 @@ void QDelayAudioProcessorEditor::importPreset()
         {
             auto file = fc.getResult();
             auto xml = juce::XmlDocument::parse(file);
-            if (xml == nullptr || !xml->hasTagName("PluginState") || xml->getChildByName("PARAMETERS") == nullptr) return;
+            auto* parameters = xml != nullptr && xml->hasTagName("PluginState") ? xml->getFirstChildElement() : nullptr;
+            if (parameters == nullptr || !parameters->hasTagName("PARAMETERS") || parameters->getChildByAttribute("id", "mix") == nullptr) return;
 
-            xml->setAttribute("preset", file.getFileNameWithoutExtension());
-            xml->writeTo(File(audioProcessor.presetmgr->dir).getChildFile(file.getFileName()));
-            audioProcessor.presetmgr->load(file.getFileNameWithoutExtension(), 0);
+            auto target = getUserPresetFile(audioProcessor.presetmgr->dir, file.getFileNameWithoutExtension());
+            auto name = target.getFileNameWithoutExtension();
+            xml->setAttribute("preset", name);
+            if (xml->writeTo(target))
+                audioProcessor.presetmgr->load(name, 0);
         });
 }
 #endif

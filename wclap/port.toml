@@ -24,7 +24,7 @@ name = "Saike's JSFX"
 license = "MIT"
 url = "https://github.com/JoepVanlier/JSFX"
 copyright = ["Copyright (c) 2022 Joep Vanlier"]
-note = "the pitch and frequency shifters are ported from it"
+note = "the pitch and frequency shifters are ported from it, the latter from saikedrums_freq_shift.jsfx-inc"
 paths = ["src/dsp/Pitcher.h", "src/dsp/Pitcher.cpp", "src/dsp/Shifter.h", "src/dsp/Shifter.cpp"]
 notice = ["wclap/licenses/saike.txt"]
 
